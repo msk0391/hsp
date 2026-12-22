@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>放射線部門 時間帯別 人員過不足表（画像診断管理加算2・収益防衛対応 v7）</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-2: #243248;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --good: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 1.38rem; margin: 0 0 4px; color: #fff; }
+  .subtitle { font-size: 0.84rem; color: var(--muted); margin-bottom: 14px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card h2 {
+    font-size: 1rem;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  button {
+    background: var(--card-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  button:hover { border-color: var(--accent); }
+  button.active {
+    background: var(--accent);
+    color: #0b1120;
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+  button.active-danger {
+    background: var(--bad);
+    color: #0b1120;
+    border-color: var(--bad);
+    font-weight: 700;
+  }
+  button.primary {
+    background: var(--accent);
+    color: #0b1120;
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+  label.toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.83rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .kpi .label { font-size: 0.78rem; color: var(--muted); }
+  .kpi .val { font-size: 1.48rem; font-weight: 700; color: #fff; margin-top: 2px; }
+  .kpi .sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+
+  .grid-inputs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 10px;
+  }
+  .field-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .field-head { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+  input[type="number"] {
+    width: 100%;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 0.88rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  th, td {
+    padding: 9px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+  th { color: var(--muted); font-size: 0.78rem; background: rgba(15,23,42,0.45); }
+  .num { text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; white-space: nowrap; }
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .b-ok   { background: rgba(52,211,153,0.18); color: var(--good); }
+  .b-warn { background: rgba(251,191,36,0.18); color: var(--warn); }
+  .b-bad  { background: rgba(248,113,113,0.18); color: var(--bad); }
+  tr.row-bad td { background: rgba(248,113,113,0.06); }
+  tr.row-warn td { background: rgba(251,191,36,0.05); }
+  .small { font-size: 0.76rem; color: var(--muted); }
+  .bar-bg { height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; margin-top: 4px; min-width: 90px; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+  textarea {
+    width: 100%;
+    min-height: 220px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 0.8rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: vertical;
+  }
+  .status { font-size: 0.78rem; color: var(--good); margin-left: 8px; }
+
+  @media print {
+    body { background: #fff; color: #111827; padding: 0; }
+    .card, .kpi { background: #fff; border-color: #cbd5e1; break-inside: avoid; }
+    button, label.toggle { display: none !important; }
+    th { background: #f1f5f9; color: #0f172a; }
+    textarea { background: #f8fafc; color: #111827; border-color: #cbd5e1; }
+    .kpi .val, h1, .card h2 { color: #111827; }
+    tr.row-bad td { background: #fef2f2; }
+    tr.row-warn td { background: #fffbeb; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>放射線部門 時間帯別 人員過不足表（画像診断管理加算2・収益防衛 v7）</h1>
+  <div class="subtitle">在籍15名（育休1・科長管理1・当直明け1）＋CT/MRI専従（各1名）＋MRI 10:00まで枠止め＋8:00〜9:30 CT(1)/エコー兼務反映＋来年度退職（−1/−2名）</div>
+
+  <div class="card">
+    <h2>
+      <span>前提条件の切り替え</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button onclick="window.print()">印刷 / PDF保存</button>
+        <button class="primary" id="btnCopyMd">Markdownコピー</button>
+        <span class="status" id="copyStatus"></span>
+      </div>
+    </h2>
+    <div class="controls">
+      <span class="small">曜日:</span>
+      <button class="active" data-day="normal">通常日（月・火・木・金）</button>
+      <button data-day="wed">水曜日（心カテ＋オペ最大3台）</button>
+    </div>
+    <div class="controls">
+      <span class="small">来年度退職シナリオ:</span>
+      <button class="active" data-retire="0">現行（退職 0名）</button>
+      <button data-retire="1">来年度 −1名退職</button>
+      <button data-retire="2">来年度 −2名退職</button>
+    </div>
+    <div class="controls" style="margin-bottom:0;">
+      <label class="toggle"><input type="checkbox" id="optDedicated2" checked> 画像診断管理加算2 専従枠（CT 1＋MRI 1＝2名）を明示</label>
+      <label class="toggle"><input type="checkbox" id="optMriHold" checked> MRI 1台は10:00まで枠止め中</label>
+      <label class="toggle"><input type="checkbox" id="optEmergCath"> 緊急心カテ割り込み（+1名）</label>
+      <label class="toggle"><input type="checkbox" id="optNeuroTx"> 脳外科治療割り込み（+2名）</label>
+      <label class="toggle"><input type="checkbox" id="optGastroOne"> 胃透視を 2名 → 1名 に変更</label>
+      <label class="toggle"><input type="checkbox" id="optLeaveOne"> さらに1名欠員（有給・病欠・講習）</label>
+      <label class="toggle"><input type="checkbox" id="optMgrOut" checked> 科長（管理1名）を現場カウントから外す</label>
+      <label class="toggle"><input type="checkbox" id="optPeakOp" checked> オペ場イメージ最大3台・午後イベント重複で試算</label>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="label">現場の実働ベース人数</div>
+      <div class="val" id="kpiBase">12 名</div>
+      <div class="sub" id="kpiBaseSub">在籍15 − 育休1 − 科長1 − 当直明け1</div>
+    </div>
+    <div class="kpi">
+      <div class="label">最大不足ピーク</div>
+      <div class="val" id="kpiWorst">-4 名</div>
+      <div class="sub" id="kpiWorstSub">時間帯と要因を表示</div>
+    </div>
+    <div class="kpi">
+      <div class="label">MRI枠止め 推定機会損失</div>
+      <div class="val" id="kpiHoldLoss">0 万円/月</div>
+      <div class="sub" id="kpiHoldSub">10:00までの停止枠ベース</div>
+    </div>
+    <div class="kpi">
+      <div class="label">増員1名コスト vs 防衛目安</div>
+      <div class="val" id="kpiBalance">±0 万円/年</div>
+      <div class="sub" id="kpiBalanceSub">加算防衛＋枠止め解消の試算</div>
+    </div>
+  </div>
+
+  <!-- Revenue / Defense Inputs -->
+  <div class="card">
+    <h2><span>収益性・防衛試算パラメータ（管理課・経営層向け・概算）</span></h2>
+    <div class="grid-inputs">
+      <div class="field-box">
+        <div class="field-head">10:00まで止めているMRI枠数（件/日）</div>
+        <input type="number" id="holdSlotsPerDay" min="0" max="20" value="3">
+      </div>
+      <div class="field-box">
+        <div class="field-head">MRI 1枠あたりの概算単価（円）</div>
+        <input type="number" id="mriUnitPrice" min="0" max="200000" step="1000" value="25000">
+      </div>
+      <div class="field-box">
+        <div class="field-head">画像診断管理加算2 維持の月間影響額（万円）</div>
+        <input type="number" id="addLossMan" min="0" max="5000" value="150">
+      </div>
+      <div class="field-box">
+        <div class="field-head">増員1名あたりの想定年間人件費（万円）</div>
+        <input type="number" id="staffCostMan" min="0" max="2000" value="600">
+      </div>
+    </div>
+    <div class="small" style="margin-top:8px;">
+      ※月間営業日数を20日として概算しています。加算の算定影響額や単価は医事課・管理課の公式数値に差し替えてください。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span>時間帯別 必要枠 vs 実働人数</span></h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="min-width:115px;">時間帯</th>
+            <th style="min-width:320px;">主な業務内訳（必要枠）</th>
+            <th class="num">必要枠</th>
+            <th class="num">実働</th>
+            <th class="num">過不足</th>
+            <th style="min-width:120px;">負荷バー</th>
+            <th style="min-width:90px;">判定</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="small" style="margin-top:8px;">
+      ※「実働」は在籍15名から<strong>育休（1名）</strong>・<strong>当直明け帰宅（1名）</strong>を引き、選択時は<strong>科長管理業務（1名）</strong>・<strong>来年度退職（1〜2名）</strong>・<strong>当日欠員（1名）</strong>を引いた人数です。8:00〜9:30はCTの1名がエコーへ回っているため、CT本体を<strong>(1)</strong>として重複カウントを防いでいます。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span>科長・管理課 提出用サマリー（Markdown）</span></h2>
+    <textarea id="exportMd" readonly></textarea>
+  </div>
+</div>
+
+<script>
+let dayMode = 'normal';
+let retireCount = 0;
+const el = id => document.getElementById(id);
+
+function getBadge(diff) {
+  if (diff < 0) return '<span class="badge b-bad">不足</span>';
+  if (diff === 0) return '<span class="badge b-warn">余力0</span>';
+  return '<span class="badge b-ok">余裕</span>';
+}
+
+function render() {
+  const dedicated2 = el('optDedicated2').checked;
+  const mriHold = el('optMriHold').checked;
+  const emergCath = el('optEmergCath').checked;
+  const neuroTx = el('optNeuroTx').checked;
+  const gastroOne = el('optGastroOne').checked;
+  const leaveOne = el('optLeaveOne').checked;
+  const mgrOut = el('optMgrOut').checked;
+  const peakOp = el('optPeakOp').checked;
+  const isWed = dayMode === 'wed';
+
+  const baseAvail = Math.max(0, 15 - 1 - 1 - (mgrOut ? 1 : 0) - retireCount - (leaveOne ? 1 : 0));
+  const gastroReq = gastroOne ? 1 : 2;
+  const opReq = peakOp ? 3 : 1;
+  const cathReq = isWed ? 1 : 0;
+  const pmEventReq = peakOp ? 2 : 1;
+  const emergAdd = (emergCath ? 1 : 0) + (neuroTx ? 2 : 0);
+  const emergLabel = [
+    emergCath ? '緊急心カテ(+1)' : '',
+    neuroTx ? '脳外科治療(+2)' : ''
+  ].filter(Boolean).join(' ＋ ');
+
+  const slots = [
+    {
+      time: '7:30〜8:00',
+      desc: `エコー(2) ＋ 胸部X線(1) ＋ 治療QA(1) ＋ 核医学(1)${isWed ? ' ＋ 心カテ(1)' : ''}${emergCath ? ' ＋ 緊急心カテ(1)' : ''}`,
+      req: 5 + cathReq + (emergCath ? 1 : 0),
+      avail: Math.max(0, Math.min(baseAvail, isWed ? 7 : 6)),
+      note: '早出・始業点検ピーク（全員出勤前）'
+    },
+    {
+      time: '8:00〜8:30',
+      desc: `エコー(4) ＋ 胸部X線(1) ＋ 胃透視(${gastroReq}) ＋ マンモ/骨塩(1) ＋ MRI(1${mriHold ? '/1台枠止め' : ''}) ＋ CT(1※) ＋ 核医学(1)${isWed ? ' ＋ 心カテ(1)' : ''}${emergAdd ? ' ＋ ' + emergLabel : ''}`,
+      req: 4 + 1 + gastroReq + 1 + 1 + 1 + 1 + cathReq + emergAdd,
+      avail: baseAvail,
+      note: '健診と病院立ち上げ（※CT1名はエコー兼務）'
+    },
+    {
+      time: '8:30〜9:00',
+      desc: `エコー(4) ＋ 胸部(1) ＋ 胃透視(${gastroReq}) ＋ マンモ/骨塩(1) ＋ MRI(1${mriHold ? '/枠止め' : ''}) ＋ CT(1※) ＋ ポータブル(1) ＋ 一般(2) ＋ 核医学(1)${isWed ? ' ＋ 心カテ(1)' : ''}${emergAdd ? ' ＋ ' + emergLabel : ''}`,
+      req: 4 + 1 + gastroReq + 1 + 1 + 1 + 1 + 2 + 1 + cathReq + emergAdd,
+      avail: baseAvail,
+      note: '朝の最大ボトルネック（※CT1名はエコー兼務）'
+    },
+    {
+      time: '9:00〜9:30',
+      desc: `エコー(2) ＋ 胸部(1) ＋ 胃透視(${gastroReq}) ＋ マンモ/骨塩(1) ＋ MRI(1${mriHold ? '/枠止め' : ''}) ＋ CT(1※) ＋ ポータブル(1) ＋ 一般(2) ＋ 治療(1) ＋ 核医学(1) ＋ オペ(${opReq})${isWed ? ' ＋ 心カテ(1)' : ''}${emergAdd ? ' ＋ ' + emergLabel : ''}`,
+      req: 2 + 1 + gastroReq + 1 + 1 + 1 + 1 + 2 + 1 + 1 + opReq + cathReq + emergAdd,
+      avail: baseAvail,
+      note: 'エコー後半・オペ開始（※CT1名はエコー兼務）'
+    },
+    {
+      time: '9:30〜10:30',
+      desc: `胸部(1) ＋ 胃透視(${gastroReq}) ＋ マンモ/骨塩(1) ＋ MRI(2) ＋ CT(2) ＋ ポータブル(1) ＋ 一般(2) ＋ 治療(1) ＋ 核医学(1) ＋ オペ(${opReq})${isWed ? ' ＋ 心カテ(1)' : ''}${emergAdd ? ' ＋ ' + emergLabel : ''}`,
+      req: 1 + gastroReq + 1 + 2 + 2 + 1 + 2 + 1 + 1 + opReq + cathReq + emergAdd,
+      avail: baseAvail,
+      note: 'エコー終了・CT(2)合流／健診後半'
+    },
+    {
+      time: '10:30〜11:30',
+      desc: `MRI(2) ＋ CT(2) ＋ ポータブル(1) ＋ 一般(2) ＋ 治療(1) ＋ 核医学(1) ＋ オペ(${opReq})${isWed ? ' ＋ 心カテ(1)' : ''}${emergAdd ? ' ＋ ' + emergLabel : ''}`,
+      req: 2 + 2 + 1 + 2 + 1 + 1 + opReq + cathReq + emergAdd,
+      avail: baseAvail,
+      note: '健診終了後・病院通常ピーク'
+    },
+    {
+      time: '11:30〜14:00',
+      desc: `MRI(2) ＋ CT(2) ＋ ポータブル(1) ＋ 一般(2) ＋ 治療(1) ＋ 核医学(1) ＋ オペ(${opReq}) ＋ 昼休憩交代(2)${isWed ? ' ＋ 心カテ(1)' : ''}${emergAdd ? ' ＋ ' + emergLabel : ''}`,
+      req: 2 + 2 + 1 + 2 + 1 + 1 + opReq + 2 + cathReq + emergAdd,
+      avail: baseAvail,
+      note: '交代休憩を入れると破綻しやすい時間帯'
+    },
+    {
+      time: '14:00〜17:15',
+      desc: `MRI(2) ＋ CT(2) ＋ ポータブル(1) ＋ 一般(2) ＋ 治療(1) ＋ 核医学(1) ＋ オペ(${opReq}) ＋ 午後イベント/透視(${pmEventReq})${isWed ? ' ＋ 心カテ(1)' : ''}${emergAdd ? ' ＋ ' + emergLabel : ''}`,
+      req: 2 + 2 + 1 + 2 + 1 + 1 + opReq + pmEventReq + cathReq + emergAdd,
+      avail: baseAvail,
+      note: 'DSA/ERCP/外科・整形透視の重複帯'
+    }
+  ];
+
+  let worst = slots[0];
+  const tbody = el('rows');
+  tbody.innerHTML = '';
+
+  slots.forEach(s => {
+    const diff = s.avail - s.req;
+    if (diff < (worst.avail - worst.req)) worst = s;
+    const ratio = s.avail > 0 ? Math.min(100, (s.req / s.avail) * 100) : 100;
+    const barColor = diff < 0 ? 'var(--bad)' : diff === 0 ? 'var(--warn)' : 'var(--good)';
+    const trClass = diff < 0 ? 'row-bad' : diff === 0 ? 'row-warn' : '';
+    const tr = document.createElement('tr');
+    tr.className = trClass;
+    tr.innerHTML = `
+      <td><strong>${s.time}</strong><div class="small">${s.note}</div></td>
+      <td>${s.desc}</td>
+      <td class="num">${s.req}</td>
+      <td class="num">${s.avail}</td>
+      <td class="num" style="color:${barColor};">${diff > 0 ? '+' + diff : diff}</td>
+      <td>
+        <div class="small">${s.avail > 0 ? Math.round((s.req / s.avail) * 100) : 999}% 稼働</div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${ratio}%;background:${barColor};"></div></div>
+      </td>
+      <td>${getBadge(diff)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const wDiff = worst.avail - worst.req;
+  const retireLabel = retireCount > 0 ? ` − 退職${retireCount}` : '';
+  el('kpiBase').textContent = `${baseAvail} 名`;
+  el('kpiBaseSub').textContent = `在籍15 − 育休1 − 当直明け1${mgrOut ? ' − 科長1' : ''}${retireLabel}${leaveOne ? ' − 欠員1' : ''}`;
+  el('kpiWorst').textContent = `${wDiff > 0 ? '+' + wDiff : wDiff} 名`;
+  el('kpiWorstSub').textContent = `${worst.time}（必要${worst.req} / 実働${worst.avail}）`;
+
+  const holdSlots = parseFloat(el('holdSlotsPerDay').value) || 0;
+  const mriPrice = parseFloat(el('mriUnitPrice').value) || 0;
+  const addLossMan = parseFloat(el('addLossMan').value) || 0;
+  const staffCostMan = parseFloat(el('staffCostMan').value) || 0;
+
+  const holdMonthlyMan = mriHold ? (holdSlots * mriPrice * 20) / 10000 : 0;
+  const holdAnnualMan = holdMonthlyMan * 12;
+  const addAnnualMan = dedicated2 ? addLossMan * 12 : 0;
+  const defenseAnnualMan = holdAnnualMan + addAnnualMan;
+  const balanceMan = defenseAnnualMan - staffCostMan;
+
+  el('kpiHoldLoss').textContent = `${Math.round(holdMonthlyMan)} 万円/月`;
+  el('kpiHoldSub').textContent = mriHold ? `年換算 ${Math.round(holdAnnualMan)} 万円（${holdSlots}枠/日）` : '枠止め解除中';
+  el('kpiBalance').textContent = `${balanceMan >= 0 ? '+' : ''}${Math.round(balanceMan)} 万円/年`;
+  el('kpiBalanceSub').textContent = `防衛 ${Math.round(defenseAnnualMan)} − 人件費 ${Math.round(staffCostMan)}`;
+
+  const retireText = retireCount === 0 ? '現行（退職0名）' : `来年度退職 −${retireCount}名想定`;
+  const mdLines = [
+    `### 放射線部門 人員過不足・収益防衛サマリー（${isWed ? '水曜日' : '通常日'} / ${retireText}）`,
+    `- **人員内訳**: 在籍 **15名**（育休1名・当直明け1名帰宅${mgrOut ? '・科長管理1名除外' : ''}${retireCount > 0 ? `・来年度退職${retireCount}名` : ''}${leaveOne ? '・当日欠員1名' : ''}） → 実働ベース **${baseAvail}名**`,
+    `- **施設基準・枠止め**: ${dedicated2 ? '画像診断管理加算2 専従枠（CT 1・MRI 1）維持前提' : '専従枠非明示'}${mriHold ? ` / MRI 1台は10:00まで枠止め（推定機会損失 約${Math.round(holdMonthlyMan)}万円/月）` : ''}`,
+    `- **兼務調整**: 8:00〜9:30はCTの1名がエコーへ回っているため、CT本体を(1)で計算（重複除外済）`,
+    `- **追加条件**: 胃透視=${gastroReq}名 / オペ=${opReq}台${isWed ? ' / 心カテあり' : ''}${emergAdd ? ' / 緊急割込: ' + emergLabel : ''}`,
+    `- **最大不足ピーク**: **${worst.time}**（必要 ${worst.req} 枠 vs 実働 ${worst.avail} 名 → **${wDiff > 0 ? '+' + wDiff : wDiff} 名**）`,
+    `- **収益防衛試算（概算）**: 防衛目安 約${Math.round(defenseAnnualMan)}万円/年（加算維持 ${Math.round(addAnnualMan)}万円 ＋ 枠止め解消 ${Math.round(holdAnnualMan)}万円） vs 増員1名コスト 約${Math.round(staffCostMan)}万円/年（差額 **${balanceMan >= 0 ? '+' : ''}${Math.round(balanceMan)}万円/年**）`,
+    '',
+    '| 時間帯 | 必要枠 | 実働 | 過不足 | 判定 |',
+    '| :--- | :---: | :---: | :---: | :---: |',
+    ...slots.map(s => {
+      const d = s.avail - s.req;
+      const st = d < 0 ? '不足' : d === 0 ? '余力0' : '余裕';
+      return `| ${s.time} | ${s.req} | ${s.avail} | ${d > 0 ? '+' + d : d} | ${st} |`;
+    })
+  ];
+  el('exportMd').value = mdLines.join(String.fromCharCode(10));
+}
+
+document.querySelectorAll('[data-day]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-day]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    dayMode = btn.dataset.day;
+    render();
+  });
+});
+
+document.querySelectorAll('[data-retire]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-retire]').forEach(b => {
+      b.classList.remove('active', 'active-danger');
+    });
+    retireCount = parseInt(btn.dataset.retire, 10);
+    btn.classList.add(retireCount > 0 ? 'active-danger' : 'active');
+    render();
+  });
+});
+
+['optDedicated2','optMriHold','optEmergCath','optNeuroTx','optGastroOne','optLeaveOne','optMgrOut','optPeakOp','holdSlotsPerDay','mriUnitPrice','addLossMan','staffCostMan'].forEach(id => {
+  el(id).addEventListener('input', render);
+  el(id).addEventListener('change', render);
+});
+
+el('btnCopyMd').addEventListener('click', () => {
+  navigator.clipboard.writeText(el('exportMd').value).then(() => {
+    el('copyStatus').textContent = 'コピーしました';
+    setTimeout(() => { el('copyStatus').textContent = ''; }, 1800);
+  });
+});
+
+render();
+</script>
+</body>
+</html>
